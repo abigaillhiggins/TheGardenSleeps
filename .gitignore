@@ -1,0 +1,22 @@
+# Godot 4+ generated cache
+.godot/
+.import/
+
+# Imported translations
+export.cfg
+export_presets.cfg
+
+# Mono / .NET specific
+.mono/
+data_*/
+mono_crash.*.json
+
+# System
+.DS_Store
+Thumbs.db
+
+# Editor
+*.swp
+*~
+.vscode/
+.idea/
