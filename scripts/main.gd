@@ -1,12 +1,11 @@
 extends Node2D
 
-@onready var post_process: ColorRect = $DormancyLayer/PostProcess
-@onready var hint: Label = $UI/HintLabel
+@onready var dormancy: ColorRect = $World/Dormancy
+@onready var voice_label: Label = $UI/VoiceLabel
 @onready var ground: TileMapLayer = $World/Ground
 @onready var player: CharacterBody2D = $World/Player
-
-const AWAKE_HINT := "Move with WASD. Press SPACE to let the garden sleep."
-const ASLEEP_HINT := "The garden sleeps. Press SPACE to wake it."
+@onready var motes_root: Node2D = $World/Motes
+@onready var manager: RestorationManager = $RestorationManager
 
 const SOURCE_ID := 0
 const GRASS_ATLASES := [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 0)]
@@ -24,42 +23,25 @@ const INTERIOR_OBSTACLES := [
 	Vector2i(24, 4),
 ]
 
-var is_asleep := false
-var tween: Tween
+const MOTE_COUNT := 45
+const MOTE_SCENE := preload("res://scenes/mote.tscn")
+
+const VOICE_FIRST_LINE := "…oh. you came back."
 
 func _ready() -> void:
-	_set_sleep_instant(0.0)
+	manager.world_size = Vector2(ROOM_COLS * TILE_SIZE, ROOM_ROWS * TILE_SIZE)
+	var mat: ShaderMaterial = dormancy.material
+	mat.set_shader_parameter("restoration_mask", manager.mask_texture)
+
 	_paint_test_room()
+	_spawn_motes()
 	_setup_camera_limits()
-	hint.text = AWAKE_HINT
+
+	manager.first_restoration.connect(_on_first_restoration)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_accept"):
-		toggle_sleep()
-
-func toggle_sleep() -> void:
-	is_asleep = not is_asleep
-	var target := 1.0 if is_asleep else 0.0
-	_tween_sleep(target, 1.8)
-	hint.text = ASLEEP_HINT if is_asleep else AWAKE_HINT
-
-func _tween_sleep(target: float, duration: float) -> void:
-	var mat: ShaderMaterial = post_process.material
-	if tween:
-		tween.kill()
-	tween = create_tween()
-	tween.set_ease(Tween.EASE_IN_OUT)
-	tween.set_trans(Tween.TRANS_CUBIC)
-	tween.tween_method(
-		func(v): mat.set_shader_parameter("sleep_amount", v),
-		float(mat.get_shader_parameter("sleep_amount")),
-		target,
-		duration,
-	)
-
-func _set_sleep_instant(value: float) -> void:
-	var mat: ShaderMaterial = post_process.material
-	mat.set_shader_parameter("sleep_amount", value)
+		manager.reset()
 
 func _paint_test_room() -> void:
 	var rng := RandomNumberGenerator.new()
@@ -79,9 +61,28 @@ func _paint_test_room() -> void:
 				else:
 					variant = GRASS_ATLASES[2]
 				ground.set_cell(Vector2i(x, y), SOURCE_ID, variant)
-
 	for cell in INTERIOR_OBSTACLES:
 		ground.set_cell(cell, SOURCE_ID, STONE_ATLAS)
+
+func _spawn_motes() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	var placed := 0
+	var attempts := 0
+	while placed < MOTE_COUNT and attempts < 1000:
+		attempts += 1
+		var cx := rng.randi_range(1, ROOM_COLS - 2)
+		var cy := rng.randi_range(1, ROOM_ROWS - 2)
+		var cell := Vector2i(cx, cy)
+		if cell in INTERIOR_OBSTACLES:
+			continue
+		var mote: Sprite2D = MOTE_SCENE.instantiate()
+		mote.position = Vector2(
+			cx * TILE_SIZE + rng.randi_range(10, TILE_SIZE - 10),
+			cy * TILE_SIZE + rng.randi_range(10, TILE_SIZE - 10),
+		)
+		motes_root.add_child(mote)
+		placed += 1
 
 func _setup_camera_limits() -> void:
 	var cam: Camera2D = player.get_node("Camera")
@@ -89,3 +90,11 @@ func _setup_camera_limits() -> void:
 	cam.limit_top = 0
 	cam.limit_right = ROOM_COLS * TILE_SIZE
 	cam.limit_bottom = ROOM_ROWS * TILE_SIZE
+
+func _on_first_restoration() -> void:
+	voice_label.text = VOICE_FIRST_LINE
+	voice_label.modulate.a = 0.0
+	var tween := create_tween()
+	tween.tween_property(voice_label, "modulate:a", 1.0, 1.5)
+	tween.tween_interval(2.5)
+	tween.tween_property(voice_label, "modulate:a", 0.0, 1.5)
