@@ -21,6 +21,8 @@ tile_set = ExtResource("5_terrain")
 
 [node name="Motes" type="Node2D" parent="World"]
 
+[node name="Sleepers" type="Node2D" parent="World"]
+
 [node name="Player" parent="World" instance=ExtResource("4_player")]
 position = Vector2(960, 576)
 

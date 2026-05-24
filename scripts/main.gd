@@ -5,6 +5,7 @@ extends Node2D
 @onready var ground: TileMapLayer = $World/Ground
 @onready var player: CharacterBody2D = $World/Player
 @onready var motes_root: Node2D = $World/Motes
+@onready var sleepers_root: Node2D = $World/Sleepers
 @onready var manager: RestorationManager = $RestorationManager
 
 const SOURCE_ID := 0
@@ -26,7 +27,18 @@ const INTERIOR_OBSTACLES := [
 const MOTE_COUNT := 45
 const MOTE_SCENE := preload("res://scenes/mote.tscn")
 
-const VOICE_FIRST_LINE := "…oh. you came back."
+const SLEEPER_SCENE := preload("res://scenes/sleeper.tscn")
+const SLEEPER_POSITIONS := [
+	Vector2(1200, 400),
+	Vector2(500, 800),
+	Vector2(1500, 750),
+]
+
+const VOICE_FIRST_RESTORE := "…oh. you came back."
+const VOICE_FIRST_WAKE := "…not that one."
+
+var _sleeper_voice_played := false
+var _voice_tween: Tween
 
 func _ready() -> void:
 	manager.world_size = Vector2(ROOM_COLS * TILE_SIZE, ROOM_ROWS * TILE_SIZE)
@@ -35,6 +47,7 @@ func _ready() -> void:
 
 	_paint_test_room()
 	_spawn_motes()
+	_spawn_sleepers()
 	_setup_camera_limits()
 
 	manager.first_restoration.connect(_on_first_restoration)
@@ -84,6 +97,13 @@ func _spawn_motes() -> void:
 		motes_root.add_child(mote)
 		placed += 1
 
+func _spawn_sleepers() -> void:
+	for pos in SLEEPER_POSITIONS:
+		var sleeper: Sprite2D = SLEEPER_SCENE.instantiate()
+		sleeper.position = pos
+		sleeper.woke_up.connect(_on_sleeper_woken)
+		sleepers_root.add_child(sleeper)
+
 func _setup_camera_limits() -> void:
 	var cam: Camera2D = player.get_node("Camera")
 	cam.limit_left = 0
@@ -92,9 +112,20 @@ func _setup_camera_limits() -> void:
 	cam.limit_bottom = ROOM_ROWS * TILE_SIZE
 
 func _on_first_restoration() -> void:
-	voice_label.text = VOICE_FIRST_LINE
+	_show_voice(VOICE_FIRST_RESTORE)
+
+func _on_sleeper_woken() -> void:
+	if _sleeper_voice_played:
+		return
+	_sleeper_voice_played = true
+	_show_voice(VOICE_FIRST_WAKE)
+
+func _show_voice(text: String, hold_duration: float = 2.5) -> void:
+	if _voice_tween:
+		_voice_tween.kill()
+	voice_label.text = text
 	voice_label.modulate.a = 0.0
-	var tween := create_tween()
-	tween.tween_property(voice_label, "modulate:a", 1.0, 1.5)
-	tween.tween_interval(2.5)
-	tween.tween_property(voice_label, "modulate:a", 0.0, 1.5)
+	_voice_tween = create_tween()
+	_voice_tween.tween_property(voice_label, "modulate:a", 1.0, 1.5)
+	_voice_tween.tween_interval(hold_duration)
+	_voice_tween.tween_property(voice_label, "modulate:a", 0.0, 1.5)

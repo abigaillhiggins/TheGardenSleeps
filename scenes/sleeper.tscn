@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3 uid="uid://b8gardensleepssleeper"]
+
+[ext_resource type="Script" path="res://scripts/sleeper.gd" id="1_sleeper"]
+[ext_resource type="Texture2D" path="res://assets/sprites/sleeper.svg" id="2_sprite"]
+
+[node name="Sleeper" type="Sprite2D"]
+texture = ExtResource("2_sprite")
+scale = Vector2(2, 2)
+script = ExtResource("1_sleeper")
