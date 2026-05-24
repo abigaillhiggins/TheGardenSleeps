@@ -7,7 +7,7 @@
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_dormancy"]
 shader = ExtResource("3_dorm")
-shader_parameter/sleep_amount = 1.0
+shader_parameter/sleep_amount = 0.0
 shader_parameter/sleep_tint = Color(0.55, 0.65, 0.85, 1)
 shader_parameter/sleep_brightness = 0.7
 shader_parameter/vignette_strength = 0.35
@@ -21,7 +21,7 @@ script = ExtResource("1_main")
 tile_set = ExtResource("5_terrain")
 
 [node name="Player" parent="World" instance=ExtResource("4_player")]
-position = Vector2(640, 360)
+position = Vector2(960, 576)
 
 [node name="DormancyLayer" type="CanvasLayer" parent="."]
 layer = 100
@@ -41,5 +41,5 @@ offset_left = 24.0
 offset_top = 24.0
 offset_right = 900.0
 offset_bottom = 80.0
-text = "The garden sleeps. Move with WASD. Press SPACE to wake it."
+text = "Move with WASD. Press SPACE to let the garden sleep."
 theme_override_font_sizes/font_size = 22
